@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; img-src 'self' blob: data:; object-src 'none'; base-uri 'none'">
+  <meta name="robots" content="noindex">
+  <title>BatchVeil</title>
+  <link rel="icon" href="icons/48.png">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="languages.js"></script>
+  <script defer src="editor.js"></script>
+</head>
+<body>
+  <header>
+    <div class="brand"><img src="icons/48.png" width="32" height="32" alt="">BatchVeil</div>
+    <div class="actions">
+      <button id="sample">Example</button>
+      <button id="open">Open image</button>
+      <button id="replace">Replace image</button>
+      <button id="batch">Review a set</button>
+      <input id="setFiles" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden>
+      <input id="imageFile" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+      <select aria-label="Language" id="language"><option value="en">English</option><option value="ru">Русский</option><option value="es">Español</option><option value="pt_BR">Português</option><option value="de">Deutsch</option></select>
+    </div>
+  </header>
+  <main>
+    <section class="work">
+      <div class="toolbar">
+        <div class="group" role="group" aria-label="Editing tools">
+          <button data-tool="mask" aria-pressed="true"><i class="solid"></i>Mask</button>
+          <button data-tool="pin" aria-pressed="false"><i class="pin">1</i>Number</button>
+          <button data-tool="crop" aria-pressed="false"><i class="crop"></i>Crop</button>
+        </div>
+        <div class="group">
+          <button id="undo">Undo</button>
+          <button id="redo">Redo</button>
+          <button id="clearCrop">Full frame</button>
+          <button id="zoom" aria-pressed="false">100%</button>
+        </div>
+      </div>
+      <div class="desk">
+        <canvas id="screen" aria-label="Screenshot editor"></canvas>
+        <div id="empty" hidden><h1>Choose a screenshot</h1><p>Open a PNG, JPEG or WebP, or try the example.</p></div>
+      </div>
+      <div class="foot">
+        <span id="hint"></span><span id="size"></span>
+      </div>
+      <div class="compare">
+        <div class="group">
+          <button id="previous" aria-pressed="false">Previous</button>
+          <button id="current" aria-pressed="true">Current</button>
+          <button id="changes" aria-pressed="false">Highlight changes</button>
+        </div>
+        <span class="note" id="compareNote"></span>
+      </div>
+    </section>
+    <aside>
+      <section id="queue" hidden>
+        <h2 id="progress"></h2>
+        <div id="queueItems"></div>
+        <p class="note">Each image keeps its edits until you leave the set.</p>
+        <button id="endSet">Leave set</button>
+      </section>
+      <h2>Export</h2>
+      <label for="filename">PNG filename</label>
+      <input id="filename" maxlength="96" value="team-access.png" spellcheck="false">
+      <button id="preview">Preview final crop</button>
+      <label class="confirm"><input type="checkbox" id="checked">I checked this image and its masks.</label>
+      <div class="pair"><button class="primary" id="export">Download PNG</button><button id="copy">Copy PNG</button></div>
+      <p class="note">Only the final pixels are exported. Review private details by hand.</p>
+      <p id="status" role="status" aria-live="polite"></p>
+      <hr>
+      <h2>Layout</h2>
+      <div id="layers" aria-label="Annotations"></div>
+      <div class="pair"><button id="load">Load layout</button><button id="save">Save layout</button></div>
+      <input id="layoutFile" type="file" accept=".json" hidden>
+      <p class="note">Layouts contain the filename, size and positions. No images.</p>
+      <details id="templates">
+        <summary>Quick layouts</summary>
+        <div id="slots"></div>
+      </details>
+      <hr>
+      <p class="note"><strong>Paste an image</strong> · Ctrl / ⌘ + V</p>
+      <p class="note">Drop a file to start a new image. Replace image keeps your layout.</p>
+    </aside>
+  </main>
+  <footer>Local processing · Closing this tab discards unsaved work.</footer>
+</body>
+</html>
