@@ -6,11 +6,11 @@ Hide the same field across screenshots, compare two versions and check each imag
 
 ## From a folder of screenshots to a ZIP
 
-1. Open a group of PNG, JPEG or WebP images. In the 0.3.0 demo you can select up to 30 files. Different image sizes are reviewed separately.
+1. Open a group of PNG, JPEG or WebP images. In the 0.3.1 demo you can select up to 30 files. Different image sizes are reviewed separately.
 2. Draw a mask over the field you want to hide. Confirm the first preview to reuse its layout.
 3. Check each image. Move any mask that no longer covers the field. Download the ZIP after review.
 
-The 0.3.0 demo includes optional local text recognition. Review all personal details manually. Excluding a region from comparison leaves it visible in the final image.
+The 0.3.1 demo includes optional local text recognition. Review all personal details manually. Excluding a region from comparison leaves it visible in the final image.
 
 [Redact a screenshot](https://somestay07.github.io/batchveil/redact-screenshot/) · [Compare versions](https://somestay07.github.io/batchveil/compare-screenshots/) · [Batch processing](https://somestay07.github.io/batchveil/batch-screenshots/)
 
