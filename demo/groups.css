@@ -1,0 +1,64 @@
+#groupPicker {
+  width:min(480px, 94vw);
+  max-width:94vw;
+  max-height:90dvh;
+  padding:clamp(14px, 4vw, 24px);
+  color:inherit;
+  background:white;
+  border:1px solid var(--line);
+  border-radius:16px;
+  box-shadow:0 12px 52px #0e37323d;
+}
+#groupPicker[open] {display:flex;flex-direction:column;gap:12px}
+#groupPicker::backdrop {background:#0d282775}
+#groupPicker h2 {margin:0;font-size:20px;line-height:1.25}
+#groupHint {color:var(--muted);font-size:14px}
+#groupPicker .size-options {
+  display:flex;
+  flex-direction:column;
+  gap:9px;
+  padding:5px;
+  margin:0 -5px;
+  overflow:auto;
+  overscroll-behavior:contain;
+}
+#groupPicker .size-options button {
+  text-align:start;
+  flex:none;
+  width:100%;
+  border-radius:10px;
+  padding:12px;
+}
+#groupPicker .size-options button:enabled {border-color:#72ad93;background:#f1faf5}
+#groupPicker .size-options button:enabled:hover {background:#e2f5e8;border-color:var(--green)}
+#groupPicker .size-options button:disabled {opacity:1;color:var(--muted);background:#f5f6f5}
+#groupPicker .size-options button>span:first-child {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:4px 10px;
+  flex-wrap:wrap;
+  font-variant-numeric:tabular-nums;
+}
+#groupPicker .size-options strong {font-size:16px}
+#groupPicker .group-files {display:block;margin-top:6px;color:var(--muted);font-size:13px;font-weight:400}
+#groupPicker .group-files bdi {overflow-wrap:anywhere}
+#groupPicker .group-files bdi+bdi::before {content:" · ";color:#738980}
+#cancelGroup {align-self:flex-end;min-width:102px}
+#recentTemplates .pair button {min-width:0;overflow-wrap:anywhere;flex:1 1 74px}
+#zipGallery{width:min(920px,94vw);max-height:90dvh;color:inherit;border:1px solid var(--line);border-radius:16px;padding:18px}
+#zipGallery::backdrop{background:#0d2525a1}
+#zipGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:12px;max-height:55dvh;overflow:auto;padding:6px;margin:12px 0}
+#zipGrid canvas{width:100%;height:auto;cursor:default;background:#ecf0ee;box-shadow:none}
+#zipGrid>div>div{display:flex;align-items:center;justify-content:space-between;margin-top:6px}
+#queue #gallery{text-align:center}
+
+#recentTemplates .pair {align-items:stretch}
+#recentTemplates .pair button {padding:6px;max-width:100%;font-size:13px}
+#recentTemplates svg {display:block;width:100%;height:50px;margin:0 auto 5px;background:#f4f7f6;border-radius:4px;pointer-events:none}
+#recentTemplates svg > * {vector-effect:non-scaling-stroke}
+#recentTemplates .diagram-sheet {fill:#d1dcd8;stroke:#9cb4ad}
+#recentTemplates .diagram-output {fill:white;stroke:#b4c9c2}
+#recentTemplates .diagram-mask {fill:#111820;stroke:#111820;stroke-width:.8px}
+#recentTemplates .diagram-pin {fill:#1356c4;stroke:white;stroke-width:1px}
+#recentTemplates .diagram-crop {fill:none;stroke:#08785d;stroke-width:1.6px}

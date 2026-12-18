@@ -1,0 +1,9 @@
+#inspectEdges {width:100%;margin-top:5px;border-color:#c5a15e;color:#614512}
+#edgeDialog {width:min(840px,94vw);max-width:94vw;max-height:92dvh;border:1px solid var(--line);border-radius:16px;padding:clamp(12px,3vw,24px);color:inherit;box-shadow:0 12px 64px #0f292634}
+#edgeDialog::backdrop {background:#0d2525a1}
+#edgeNote {color:var(--muted);font-size:14px}
+#edgeStage {margin:14px 0;overflow:auto;max-height:52dvh;overscroll-behavior:contain;border:1px solid var(--line);border-radius:8px;background:var(--faint)}
+#edgeLens {margin:auto;max-width:none;max-height:none;touch-action:auto;cursor:auto;box-shadow:none;outline:none;image-rendering:pixelated}
+#edgeControls {display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+#edgeEdit {margin-right:auto}
+@media(max-width:540px){#edgeControls button {flex:1;min-height:44px;min-width:0;padding:5px;overflow-wrap:anywhere}}

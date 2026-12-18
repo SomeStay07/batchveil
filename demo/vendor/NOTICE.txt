@@ -1,0 +1,1 @@
+English and Russian LSTM models from tessdata_best_int (Tesseract OCR, Apache-2.0, see tesseract.txt), distributed via @tesseract.js-data/eng and /rus 1.0.0. Local offline use only.

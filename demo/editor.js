@@ -5,7 +5,7 @@ const screenCanvas = byId("screen");
 const ctx = screenCanvas.getContext("2d");
 const tools = document.querySelectorAll("[data-tool]");
 const hints = {
-  mask: "Drag to cover private details with a solid block.",
+  mask: "Draw a mask. Drag its center to move or its edges to resize.",
   pin: "Click to place the next numbered marker.",
   crop: "Drag to select the area to export."
 };
@@ -24,16 +24,97 @@ let loading = false;
 let replacing = false;
 let batch = null;
 
+// Volatile QA-only geometry. It never becomes a layout layer, a mask or a saved template.
+const ignoredRegions = [];
+const ignoreMessage="Only the comparison skips these areas. Their contents remain visible in exports.";
+Object.assign(phrases,{
+  "Ignore area":["Игнорировать область","Ignorar zona","Ignorar área","Bereich ignorieren"],
+  "Remove last":["Убрать последнюю","Quitar última","Remover última","Letzten entfernen"],
+  "Clear all ({n})":["Очистить все ({n})","Borrar todas ({n})","Limpar todas ({n})","Alle löschen ({n})"],
+  "Drag around a changing area. This does not hide data.":[
+    "Обведите изменяющуюся область. Данные останутся видны.",
+    "Delimita la zona que cambia. Esto no oculta datos.",
+    "Marque a área que muda. Isso não oculta dados.",
+    "Veränderlichen Bereich aufziehen. Die Daten bleiben sichtbar."
+  ],
+  [ignoreMessage]:[
+    "Эти области исключены только из сравнения. В экспорте данные останутся видны.",
+    "Estas zonas solo se excluyen de la comparación. Los datos se verán en la exportación.",
+    "Estas áreas são ignoradas apenas na comparação. Os dados continuam visíveis na exportação.",
+    "Diese Bereiche werden nur beim Vergleich ignoriert. Im Export bleiben die Daten sichtbar."
+  ],
+  "Limit of 100 ignored areas reached.":[
+    "Можно исключить до 100 областей.","Máximo de 100 zonas ignoradas.",
+    "Limite de 100 áreas ignoradas.","Maximal 100 ignorierte Bereiche."
+  ]
+});
+hints.ignore="Drag around a changing area. This does not hide data.";
+const ignoreBar=document.createElement("div");
+ignoreBar.className="group";
+byId("compareNote").after(ignoreBar);
+function ignoreButton(id,action){
+  const button=document.createElement("button");
+  button.id=id;
+  button.onclick=action;
+  ignoreBar.append(button);
+  return button;
+}
+const ignoreToggle=ignoreButton("ignoreArea",()=>{
+  drag=null;
+  tool=tool==="ignore" ? "mask" : "ignore";
+  update();
+});
+function dropIgnored(all){
+  if(all)ignoredRegions.length=0;
+  else ignoredRegions.pop();
+  drag=null;
+  tool="mask";
+  differences=changedTiles();
+  update();
+}
+const ignoreLast=ignoreButton("ignoreLast",()=>dropIgnored(false));
+const ignoreClear=ignoreButton("ignoreClear",()=>dropIgnored(true));
+const ignoreWarning=document.createElement("strong");
+ignoreWarning.id="ignoreWarning";
+ignoreWarning.className="note";
+ignoreWarning.setAttribute("role","status");
+ignoreBar.after(ignoreWarning);
+ignoreToggle.setAttribute("aria-describedby","ignoreWarning");
+function updateIgnoreControls(){
+  const active=differences!==null && !!previous && canPoint();
+  if(!active && tool==="ignore")tool="mask";
+  ignoreBar.hidden=!active;
+  ignoreToggle.textContent=translate("Ignore area");
+  ignoreToggle.setAttribute("aria-pressed",tool==="ignore");
+  ignoreToggle.disabled=ignoredRegions.length>=100;
+  ignoreLast.hidden=ignoreClear.hidden=!ignoredRegions.length;
+  ignoreLast.textContent=translate("Remove last");
+  ignoreClear.textContent=translate("Clear all ({n})",{n:ignoredRegions.length});
+  ignoreWarning.hidden=tool!=="ignore" && !ignoredRegions.length;
+  ignoreWarning.textContent=translate(ignoreMessage);
+}
+
 function status(message, error = false) {
   byId("status").textContent = translate(message);
   byId("status").classList.toggle("error", error);
 }
 
 function outputName(name) {
-  const clean = name.trim().replace(/\.(png|jpe?g|webp)$/i, "").replace(/[^\p{L}\p{N}._ -]/gu, "_").slice(0, 90);
-  const stem = clean.replace(/^[. ]+|[. ]+$/g, "");
-  const reserved = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i.test(stem);
-  return (reserved ? "_" + stem : stem || "screenshot") + ".png";
+  const clean = name.normalize("NFC").trim().replace(/\.(png|jpe?g|webp)$/i, "").replace(/[^\p{L}\p{N}._ -]/gu, "_");
+  const stem = Array.from(clean).slice(0,90).join("").replace(/^[. ]+|[. ]+$/g, "");
+  const reserved = /^(con|prn|aux|nul|com[1-9]|lpt[1-9]) *(?:\.|$)/i.test(stem);
+  return shortStem(reserved ? "_" + stem : stem || "screenshot",240) + ".png";
+}
+
+function shortStem(input,limit){
+  const enc=new TextEncoder();
+  let bytes=0, out="";
+  for(const ch of input.normalize("NFC")){
+    bytes+=enc.encode(ch).length;
+    if(bytes>limit)break;
+    out+=ch;
+  }
+  return out;
 }
 
 function limits(width, height) {
@@ -50,11 +131,11 @@ function rect(a, b) {
   return {x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(a.x-b.x), h: Math.abs(a.y-b.y)};
 }
 
-function paint(context, image) {
+function paint(context, image, includePins=true) {
   context.drawImage(image, 0, 0);
   let number = 0;
   for (const layer of layout.layers) {
-    if (layer.kind !== "pin") continue;
+    if (!includePins || layer.kind !== "pin") continue;
     const radius = Math.max(12, Math.round(image.width / 60));
     context.fillStyle = "#1356c4";
     context.strokeStyle = "white";
@@ -85,11 +166,32 @@ function changedTiles() {
   strip.height = tileSize;
   const target = strip.getContext("2d", {willReadFrequently:true});
   const changes = [];
+  const reduce=previous?.scaledReference && byId("reduceNoise").checked;
+  // Compare mean channel values in small blocks to discount subpixel antialiasing.
+  function coarseChange(a,b,x,width,height){
+    const block=6;
+    let hits=0;
+    for(let top=0;top<height;top+=block)for(let left=x;left<x+width;left+=block){
+      const bottom=Math.min(height,top+block),right=Math.min(x+width,left+block);
+      let r=0,g=0,blue=0,alpha=0;
+      for(let y=top;y<bottom;y++)for(let col=left;col<right;col++){
+        const i=(y*area.w+col)*4;
+        r+=a[i]-b[i];g+=a[i+1]-b[i+1];blue+=a[i+2]-b[i+2];alpha+=a[i+3]-b[i+3];
+      }
+      if(Math.abs(r)+Math.abs(g)+Math.abs(blue)+Math.abs(alpha)>110*(right-left)*(bottom-top))hits++;
+    }
+    return hits>=Math.min(2,Math.ceil(width/block)*Math.ceil(height/block));
+  }
   function pixels(image, y, height) {
     target.setTransform(1,0,0,1,0,0);
     target.clearRect(0,0,area.w,tileSize);
     target.translate(-area.x,-y);
-    paint(target,image);
+    paint(target,image,false);
+    // Clear both comparison buffers identically, including the alpha channel,
+    // before either pixel or scaled-reference reduction. Never clear the preview.
+    for(const box of ignoredRegions){
+      if(box.y<y+height && box.y+box.h>y)target.clearRect(box.x,box.y,box.w,box.h);
+    }
     return target.getImageData(0,0,area.w,height).data;
   }
   for (let y=area.y; y<area.y+area.h; y+=tileSize) {
@@ -98,6 +200,10 @@ function changedTiles() {
     const after = pixels(current,y,height);
     for (let x=0; x<area.w; x+=tileSize) {
       const width = Math.min(tileSize,area.w-x);
+      if(reduce){
+        if(coarseChange(before,after,x,width,height))changes.push({x:area.x+x,y,w:width,h:height});
+        continue;
+      }
       let count = 0;
       for (let row=0; row<height; row++) {
         const start = 4*(row*area.w+x);
@@ -119,7 +225,7 @@ function draw() {
   screenCanvas.width = area.w;
   screenCanvas.height = area.h;
   ctx.translate(-area.x, -area.y);
-  paint(ctx, comparing ? previous : current);
+  paint(ctx, comparing ? previous : current, differences===null);
   if (!preview && layout.crop) {
     const {x,y,w,h} = layout.crop;
     ctx.fillStyle = "rgba(12,32,28,.54)";
@@ -140,37 +246,64 @@ function draw() {
       ctx.strokeRect(x,y,w,h);
     }
   }
-  if (drag) {
-    const box = rect(drag.start,drag.end);
+  if (differences && !preview && !comparing && (ignoredRegions.length || drag?.tool==="ignore")) {
+    const unit=screenCanvas.width/Math.max(1,screenCanvas.clientWidth);
+    ctx.save();
+    ctx.lineWidth=2*unit;
+    ctx.setLineDash([6*unit,4*unit]);
+    function outline({x,y,w,h}){
+      ctx.strokeStyle="#fff";
+      ctx.lineDashOffset=5*unit;
+      ctx.strokeRect(x,y,w,h);
+      ctx.strokeStyle="#6533b8";
+      ctx.lineDashOffset=0;
+      ctx.strokeRect(x,y,w,h);
+    }
+    for(const area of ignoredRegions)outline(area);
+    if(drag?.tool==="ignore")outline(rect(drag.start,drag.end));
+    ctx.restore();
+  }
+  if (!drag) screenCanvas.style.cursor = preview || comparing || loading ? "default" : "";
+  if (drag && drag.tool!=="ignore" && !preview && !comparing) {
+    // Keep the old mask opaque during the gesture. Commit only on pointerup.
+    const box = drag.mask ? maskDestination(drag,drag.end) : rect(drag.start,drag.end);
+    if (drag.mask) {
+      ctx.fillStyle = "rgba(25,112,95,.5)";
+      ctx.fillRect(box.x,box.y,box.w,box.h);
+    }
     ctx.strokeStyle = "#f36a38";
-    ctx.lineWidth = 3;
+    ctx.lineWidth = Math.max(2, 2 * screenCanvas.width / Math.max(1,screenCanvas.clientWidth));
     ctx.strokeRect(box.x,box.y,box.w,box.h);
   }
 }
 
 function update() {
+  updateIgnoreControls();
+  if(!preview || !byId("checked").checked || comparing) showCopyResult("");
   const blocked = !current || loading || comparing || Boolean(batch && batch.selected < 0);
   byId("zoom").disabled = !current || loading;
   byId("copy").disabled = blocked || !preview || !byId("checked").checked;
   byId("redo").disabled = blocked || !future.length || preview;
+  byId("imageFile").multiple = !replacing;
   byId("templates").hidden = !current || !!batch;
   renderSlots(blocked || preview);
-  screenCanvas.hidden = !current;
+  flowUpdate(blocked);
+  screenCanvas.hidden = !current || Boolean(batch && batch.selected<0);
   byId("empty").hidden = !!current;
   for (const btn of tools) {
     btn.disabled = blocked || preview;
     btn.setAttribute("aria-pressed", btn.dataset.tool === tool);
   }
-  for (const id of ["open","sample"]) byId(id).disabled = loading || !!batch;
+  for (const id of ["open","sample","trySet"]) byId(id).disabled = loading || !!batch;
   byId("batch").disabled = blocked || !!batch;
   byId("queue").hidden = !batch;
   if (batch) {
-    byId("progress").textContent = translate("Exported {n} of {total}", {n:batch.done.size, total:batch.files.length});
+    if (!batch.ready.size && batch.done.size && !batch.excluded.size) byId("progress").textContent = translate("Exported {n} of {total}", {n:batch.done.size, total:batch.files.length});
     byId("endSet").disabled = loading;
     for (const [i,button] of Array.from(byId("queueItems").children).entries()) {
-      button.disabled = loading || i === batch.selected;
+      button.disabled = loading || batch.fresh || batch.excluded.has(i) || i === batch.selected;
       button.setAttribute("aria-pressed", i === batch.selected);
-      const mark = batch.done.has(i) ? "✓ " : batch.failed.has(i) ? "⚠ " : "";
+      const mark = batch.ready.has(i) ? "✓ " : batch.done.has(i) ? "✓ " : batch.failed.has(i) ? "⚠ " : "";
       button.textContent = mark + batch.files[i].name;
     }
   }
@@ -184,9 +317,10 @@ function update() {
   byId("undo").disabled = blocked || !history.length || preview;
   byId("clearCrop").disabled = blocked || !layout.crop || preview;
   if (drag && (blocked || preview)) drag = null;
+  byId("noiseOption").hidden=!(differences && previous?.scaledReference);
   byId("changes").disabled = !previous || blocked || preview;
   byId("changes").setAttribute("aria-pressed", differences !== null);
-  byId("previous").disabled = !previous || loading;
+  byId("previous").disabled = !previous || loading || Boolean(batch && batch.selected<0);
   byId("current").disabled = !current || loading;
   byId("previous").setAttribute("aria-pressed", comparing);
   byId("current").setAttribute("aria-pressed", !comparing);
@@ -205,7 +339,7 @@ function update() {
   for (const [index, layer] of layout.layers.entries()) {
     const row = document.createElement("div");
     row.className = "line";
-    row.textContent = layer.kind === "pin" ? translate("Number") + " " + (++pin) : translate("Mask") + " · " + layer.w + " × " + layer.h;
+    row.textContent = layer.kind === "pin" ? translate("Number") + " " + (++pin) : translate("Mask") + " " + (index+1) + " · " + layer.w + " × " + layer.h;
     const remove = document.createElement("button");
     remove.textContent = translate("Remove");
     remove.setAttribute("aria-label", translate("Remove") + " " + row.textContent);
@@ -228,6 +362,8 @@ function update() {
     };
   }
   draw();
+  renderInspection(byId("signals").hidden ? [] : riskCache.ids);
+  globalThis.renderClipping?.();
 }
 
 function editPosition(row,index) {
@@ -276,7 +412,8 @@ function resetReview() {
 }
 
 function change(edit) {
-  if (batch) batch.done.delete(batch.selected);
+  byId("analysis").textContent="";
+  if (batch) { batch.done.delete(batch.selected); batch.ready.delete(batch.selected); batch.saved=false; }
   dirty = true;
   future = [];
   history.push({layout:structuredClone(layout), name:byId("filename").value});
@@ -293,28 +430,100 @@ function position(event) {
   return {x:scale(event.clientX-r.left,r.width,current.width), y:scale(event.clientY-r.top,r.height,current.height)};
 }
 
+// Use screen-space hit targets in both fit and 100% modes. Prefer a mask
+// that actually contains the pointer over a nearby mask's outer handle.
+function maskHit(event) {
+  if (tool !== "mask" || event.shiftKey) return null;
+  const r = screenCanvas.getBoundingClientRect();
+  const sx = r.width / current.width, sy = r.height / current.height;
+  const reach = event.pointerType === "touch" ? 11 : 6;
+  let near = null;
+  for (let i=layout.layers.length-1;i>=0;i--) {
+    const m = layout.layers[i];
+    if (m.kind !== "mask") continue;
+    const x = event.clientX-r.left-m.x*sx, y = event.clientY-r.top-m.y*sy;
+    const w = m.w*sx, h = m.h*sy;
+    if (x < -reach || x > w+reach || y < -reach || y > h+reach) continue;
+    const tx = Math.min(w/4,reach), ty = Math.min(h/4,reach);
+    const edge = (y<ty ? "n" : y>h-ty ? "s" : "") + (x<tx ? "w" : x>w-tx ? "e" : "");
+    const hit = {index:i,original:m,edge,cursor:edge ? edge+"-resize" : "move"};
+    if (x>=0 && y>=0 && x<=w && y<=h) return hit;
+    near ??= hit;
+  }
+  return near;
+}
+
+function maskDestination(gesture, point) {
+  const {original:m,edge} = gesture.mask;
+  const dx = point.x-gesture.start.x, dy = point.y-gesture.start.y;
+  const clamp = (n,low,high)=>Math.max(low,Math.min(n,high));
+  if (!edge) return {...m,
+    x:clamp(m.x+dx,0,current.width-m.w),
+    y:clamp(m.y+dy,0,current.height-m.h)};
+  const x = edge.includes("w") ? clamp(m.x+dx,0,m.x+m.w-1) : m.x;
+  const y = edge.includes("n") ? clamp(m.y+dy,0,m.y+m.h-1) : m.y;
+  const right = edge.includes("e") ? clamp(m.x+m.w+dx,x+1,current.width) : m.x+m.w;
+  const bottom = edge.includes("s") ? clamp(m.y+m.h+dy,y+1,current.height) : m.y+m.h;
+  return {kind:"mask",x,y,w:right-x,h:bottom-y};
+}
+
+function canPoint() {
+  return current && !preview && !comparing && !loading && (!batch || batch.selected>=0);
+}
+
 screenCanvas.onpointerdown = event => {
-  if (!current || preview || comparing || loading || (batch && batch.selected < 0) || event.button !== 0 || drag) return;
+  if (!canPoint() || event.button !== 0 || drag || !event.isPrimary) return;
   const start = position(event);
+  const mask = maskHit(event);
   screenCanvas.setPointerCapture(event.pointerId);
-  drag = { start, end:start, id:event.pointerId };
+  drag = { start, end:start, id:event.pointerId, mask, tool };
+  screenCanvas.style.cursor = mask?.cursor || "";
 };
 screenCanvas.onpointermove = event => {
-  if (drag?.id !== event.pointerId) return;
+  if (!drag) {
+    if (canPoint()) screenCanvas.style.cursor = maskHit(event)?.cursor || "";
+    return;
+  }
+  if (drag.id !== event.pointerId) return;
   drag.end = position(event);
   draw();
 };
-screenCanvas.onpointercancel = () => { drag = null; draw(); };
+screenCanvas.onpointercancel = screenCanvas.onlostpointercapture = event => {
+  if (drag?.id !== event.pointerId) return;
+  drag = null;
+  draw();
+};
+window.addEventListener("blur",()=>{
+  if (drag) { drag=null; draw(); }
+});
 screenCanvas.onpointerup = event => {
   if (drag?.id !== event.pointerId) return;
-  const end = position(event);
-  const box = rect(drag.start,end);
+  const gesture = drag;
   drag = null;
+  if (!canPoint() || gesture.tool!==tool) return draw();
+  const end = position(event);
+  if (gesture.mask) {
+    const {index,original} = gesture.mask;
+    const next = maskDestination(gesture,end);
+    if (layout.layers[index]!==original || ["x","y","w","h"].every(k=>next[k]===original[k])) return draw();
+    return change(()=>{layout.layers[index]=next;});
+  }
+  const box = rect(gesture.start,end);
   if (tool === "pin") {
     end.x = Math.min(end.x, current.width-1);
     end.y = Math.min(end.y, current.height-1);
   }
   if (tool !== "pin" && (box.w < 2 || box.h < 2)) return draw();
+  if (tool === "ignore") {
+    if (!differences || !previous) return draw();
+    tool="mask";
+    if(ignoredRegions.length>=100)status("Limit of 100 ignored areas reached.",true);
+    else {
+      ignoredRegions.push(box);
+      differences=changedTiles();
+    }
+    return update();
+  }
   if (tool === "crop") return change(() => {layout.crop = box;});
   if (layout.layers.length >= 100) {
     status("Limit of 100 annotations reached.",true);
@@ -370,6 +579,8 @@ async function loadImage(blob,name,replace) {
     image.close();
     throw e;
   }
+  byId("analysis").textContent="";
+  checkTransparency(image);
   if (batch) {
     if (current !== batch.reference) current?.close?.();
     previous = batch.reference;
@@ -377,10 +588,13 @@ async function loadImage(blob,name,replace) {
     previous?.close?.();
     previous = replace ? current : null;
   }
-  if (!replace) {
-    current?.close?.();
+  if (!batch) {
+    if(!replace){
+      ignoredRegions.length=0;
+      current?.close?.();
+      layout = {crop:null,layers:[]};
+    }
     byId("filename").value = outputName(name);
-    layout = {crop:null,layers:[]};
     history = [];
     future = [];
   }
@@ -410,14 +624,17 @@ function fileAction(action) {
   };
 }
 
-byId("open").onclick = () => { if (!allowDiscard()) return; replacing = false; byId("imageFile").click(); };
-byId("replace").onclick = () => { if (!allowDiscard()) return; replacing = true; byId("imageFile").click(); };
-byId("imageFile").onchange = fileAction(async () => {
+byId("open").onclick = () => { if (!allowDiscard()) return; replacing = false; byId("imageFile").multiple=true; byId("imageFile").click(); };
+byId("replace").onclick = () => { if (!allowDiscard()) return; replacing = true; byId("imageFile").multiple=false; byId("imageFile").click(); };
+byId("imageFile").onchange = async () => {
   const input = byId("imageFile");
-  const file = input.files[0];
+  const files = Array.from(input.files);
+  const file = files[0];
   input.value = "";
-  if (file) await loadImage(file,file.name,replacing);
-});
+  if (!replacing && files.length>1) return beginSeries(files);
+  const replace=replacing; replacing=false;
+  if (file) await fileAction(()=>loadImage(file,file.name,replace))();
+};
 byId("load").onclick = () => byId("layoutFile").click();
 byId("layoutFile").onchange = fileAction(async () => {
   const input = byId("layoutFile");
@@ -435,23 +652,26 @@ byId("save").onclick = () => {
   const name = data.name;
   download(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}), name.slice(0,-4)+".json");
 };
-byId("export").onclick = () => {
+byId("export").onclick = async () => {
   if (!canExport()) return;
   const name = outputName(byId("filename").value);
   const selected = batch?.selected;
   const set = batch;
   loading = true;
   update();
-  screenCanvas.toBlob(blob => {
-    loading = false;
-    update();
+  try {
+    const blob=await new Promise(resolve=>screenCanvas.toBlob(resolve,"image/png"));
     if (!blob) return status("PNG export failed.",true);
     download(blob,name);
-    if (set && selected >= 0) set.done.add(selected);
+    if (set && selected >= 0) { set.done.add(selected); freezeTemplate(); }
     dirty = false;
     status(translate("Download requested for {name}", {name}));
+  } catch {
+    status("PNG export failed.",true);
+  } finally {
+    loading=false;
     update();
-  }, "image/png");
+  }
 };
 byId("checked").onchange = update;
 byId("zoom").onclick = () => {
@@ -459,23 +679,52 @@ byId("zoom").onclick = () => {
   byId("zoom").setAttribute("aria-pressed", zoom);
   byId("zoom").textContent = zoom ? translate("Fit") : "100%";
 };
+const copyMessages={
+  pending:"Copying PNG…",
+  success:"PNG copied.",
+  failed:"Copy failed. The original image may still be on the clipboard. Download the PNG instead."
+};
+
+function showCopyResult(state){
+  const node=byId("copyResult");
+  const text=state ? translate(copyMessages[state]) : "";
+  if(node.textContent!==text)node.textContent=text;
+  node.dataset.state=state;
+}
+
+// The clipboard may have changed elsewhere. Never read it to verify contents.
+function clearCopySuccess(){
+  if(byId("copyResult").dataset.state==="success")showCopyResult("");
+}
+window.addEventListener("blur",clearCopySuccess);
+document.addEventListener("copy",clearCopySuccess);
+document.addEventListener("cut",clearCopySuccess);
 byId("copy").onclick = async () => {
   if (!canExport()) return;
+  byId("single").open=true;
+  showCopyResult("pending");
   loading = true;
   update();
   try {
+    if(!navigator.clipboard?.write || !globalThis.ClipboardItem)throw Error("Clipboard unavailable");
     const png = new Promise((resolve,reject) => screenCanvas.toBlob(blob => {
       if (blob) resolve(blob);
       else reject(Error("PNG export failed."));
     }, "image/png"));
+    // A denied write may reject before the browser consumes the image promise.
+    png.catch(()=>{});
     await navigator.clipboard.write([new ClipboardItem({"image/png":png})]);
-    status("PNG copied.");
+    freezeTemplate();
+    showCopyResult("success");
   } catch {
-    status("Copy unavailable. Download the PNG instead.",true);
+    showCopyResult("failed");
   } finally {
     loading = false;
     update();
   }
+};
+byId("reduceNoise").onchange=()=>{
+  if(differences && previous?.scaledReference){differences=changedTiles();update();}
 };
 byId("changes").onclick = () => {
   differences = differences ? null : changedTiles();
@@ -491,7 +740,8 @@ byId("previous").onclick = () => {resetReview(); comparing = true; update();};
 byId("current").onclick = () => {resetReview(); update();};
 function restore(from, to) {
   if (!from.length) return;
-  if (batch) batch.done.delete(batch.selected);
+  byId("analysis").textContent="";
+  if (batch) { batch.done.delete(batch.selected); batch.ready.delete(batch.selected); batch.saved=false; }
   to.push({layout, name:byId("filename").value});
   const state = from.pop();
   layout = state.layout;
@@ -514,7 +764,7 @@ function reviewFile(index) {
     try {
       await loadImage(file, file.name, true);
     } catch (error) {
-      batch.failed.add(index);
+      if(!batch.ready.has(index))batch.failed.add(index);
       throw Error(file.name + " · " + translate(error.message));
     }
     batch.failed.delete(index);
@@ -540,22 +790,39 @@ byId("setFiles").onchange = async () => {
   if (new Set(names).size !== files.length) {
     return status("Duplicate output names. Include the language in each filename.",true);
   }
-  batch = {files, edits:new Map(), done:new Set(), failed:new Set(), selected:-1,
+  return beginSeries(files,current);
+};
+async function startSet(files, fresh=false){
+  byId("original").checked=false;
+  byId("stable").checked=false; nameMode();
+  byId("original").closest("details").open=false;
+  byId("prefix").value="batchveil";
+  byId("title").value="";
+  byId("single").open=false;
+  byId("autoScan").checked=false;
+  batch = {files, fresh, excluded:new Set(), ready:new Map(), edits:new Map(), done:new Set(), failed:new Set(), selected:-1,
            template:structuredClone(layout), reference:current};
   const items = byId("queueItems");
   items.replaceChildren();
   files.forEach((file,index) => {
     const button = document.createElement("button");
-    button.onclick = reviewFile(index);
+    button.onclick = () => selectImage(index,false);
     items.append(button);
   });
   previous?.close?.();
   previous = null;
-  await reviewFile(0)();
+  if(fresh){batch.selected=0;update();}
+  else await reviewFile(0)();
 };
 byId("endSet").onclick = () => {
   const othersDirty = [...batch.edits].some(([index,state]) => index !== batch.selected && state.dirty);
   if (othersDirty && !confirm(translate("Discard unsaved edits on other images?"))) return;
+  if(batch.ready.size && !batch.saved && !confirm(translate("Discard reviewed images?")))return;
+  if(previous!==current)previous?.close?.();
+  previous=null;
+  riskCache=null;
+  byId("single").open=true;
+  ignoredRegions.length=0;
   batch = null;
   byId("queueItems").replaceChildren();
   resetReview();
@@ -563,55 +830,73 @@ byId("endSet").onclick = () => {
   update();
 };
 
+// Fictional workspace. The same geometry is used in each language.
 function sample(version) {
-  const page = document.createElement("canvas");
-  page.width=1200;
-  page.height=780;
+  const page=document.createElement("canvas");
+  page.width=1200;page.height=780;page.sampleVersion=version;
   const c=page.getContext("2d");
-  function box(x,y,w,h,fill) {
-    c.fillStyle=fill;
-    c.fillRect(x,y,w,h);
+  const values={
+    en:["Projects","People","Settings","Team access","Invite","Add member","People with access to the project","Pending invitation","Email","Role","Editor","Viewer","Owner","Members","Active","Design","Engineering","Marketing"],
+    ru:["Проекты","Команда","Настройки","Доступ к проекту","Пригласить","Добавить","Кто может работать с проектом","Ждёт ответа","Почта","Роль","Редактор","Читатель","Владелец","Участники","В команде","Дизайн","Разработка","Маркетинг"],
+    es:["Proyectos","Equipo","Ajustes","Acceso al proyecto","Invitar","Añadir","Personas con acceso al proyecto","Invitación pendiente","Correo","Rol","Editor","Lector","Propietario","Miembros","Activo","Diseño","Desarrollo","Marketing"],
+    pt_BR:["Projetos","Equipe","Ajustes","Acesso ao projeto","Convidar","Adicionar","Pessoas com acesso ao projeto","Convite pendente","E-mail","Função","Editor","Leitor","Proprietário","Membros","Ativo","Design","Desenvolvimento","Marketing"],
+    de:["Projekte","Team","Einstellungen","Projektzugriff","Einladen","Hinzufügen","Personen mit Zugriff auf das Projekt","Einladung offen","E-Mail","Rolle","Bearbeitung","Leserechte","Inhaber","Mitglieder","Aktiv","Design","Entwicklung","Marketing"]
+  };
+  const t=values[language]||values.en;
+  const ink="#1c2a43",muted="#536281",line="#e1e6f0",blue="#334fbe";
+  function box(x,y,w,h,fill,r=0){
+    c.fillStyle=fill;c.beginPath();c.roundRect(x,y,w,h,r);c.fill();
   }
-  function text(value,x,y,size,color="#203649",weight=500) {
-    c.fillStyle=color;
-    c.font=weight+" "+size+"px system-ui";
-    c.fillText(value,x,y);
+  function text(s,x,y,size,color=ink,weight=500,max=1100){
+    c.font=weight+" "+size+"px system-ui";c.fillStyle=color;c.fillText(s,x,y,max);
+  }
+  function person(y,name,initials,col,group,role){
+    box(331,y-28,42,42,col,21);
+    text(initials,340,y,17,ink,670,26);
+    text(name,389,y,21,ink,610);text(group,626,y,20,muted,470,220);
+    text(role,940,y,20,ink,550,167);
   }
   box(0,0,1200,780,"#fff");
-  box(0,0,242,780,"#172a43");
-  text("Cove",36,62,38,"white",700);
-  for (const [i,label] of ["Overview","Projects","Members","Billing","Security"].entries()) {
-    if (i===2) box(20,227,202,48,"#305072");
-    text(label,43,145+57*i,21,i===2?"#fff":"#bdcde0");
-  }
-  text("Workspace   /   Settings",308,64,20,"#68788a");
-  text("Team members",308,157,44,"#192e47",680);
-  text("Manage access to the project library.",310,201,23,"#607082");
-  box(922,119,210,56,version===1?"#345ac7":"#216248");
-  text(version===1?"Invite":"Add member",951,155,22,"white",620);
-  box(308,270,828,51,"#eff3f9");
-  text("NAME",330,302,16);
-  text("EMAIL",620,302,16);
-  text("ACCESS",982,302,16);
-  for (const [i,person] of ["Jules Park","Morgan Lee","Casey Diaz","Sam Ford"].entries()) {
-    const y=380+i*86;
-    text(person,330,y,22);
-    text("member"+(i+1)+"@example.org",620,y,21,"#57657a");
-    text(["Admin",version===1?"Guest":"Editor","Editor","Guest"][i],982,y,21);
-    box(310,y+33,824,1,"#dae3eb");
-  }
-  text(version===1?"September release":"December release",310,741,18,"#68788a");
+  box(0,0,238,780,"#1e2b47");
+  box(34,35,34,34,"#a4baff",10);box(42,43,18,18,"#344887",9);
+  text("Cove",82,63,34,"white",700);
+  box(16,186,206,53,"#384b71",10);
+  for(let i=0;i<3;i++)text(t[i],36,157+i*64,22,i===1?"white":"#c3d0eb",550,180);
+  text("Studio   /   "+t[0]+"   /   Atlas",307,52,19,muted);
+  box(260,75,930,1,line);
+  text(t[3],308,157,43,ink,700,535);
+  text(t[6],310,199,22,muted);
+  box(922,119,210,56,version===1?"#7162c9":blue,11);
+  text("+  "+t[version===1?4:5],945,155,22,"white",630,168);
+  box(308,244,824,166,"#f0f3ff",16);
+  box(330,266,10,10,"#b56517",5);
+  text(t[7],352,278,20,"#814b19",610);
+  text(t[8],610,318,17,muted,520);
+  text(t[9],943,318,17,muted,520);
+  text("Mira Costa",332,373,23,ink,630);
+  text("mira@example.org",624,373,22,ink,500,266);
+  text(t[version===1?11:10],943,373,21,blue,630,168);
+  text(t[13]+"  ·  3",310,471,26,ink,650);
+  box(310,494,821,1,line);
+  person(543,"Alex Park","AP","#c9dafb",t[15],t[12]);
+  box(330,574,779,1,line);
+  person(617,"Sam Rivera","SR","#f7dfb4",t[16],t[10]);
+  box(330,648,779,1,line);
+  person(690,"Lina Wolf","LW","#d9c9f8",t[17],t[version===1?10:11]);
   return page;
 }
 
 function example() {
+  ignoredRegions.length=0;
+  byId("analysis").textContent="";
   current?.close?.();
   previous?.close?.();
   current=sample(2);
+  checkTransparency(current);
   previous=sample(1);
   layout={
     crop:{x:264,y:78,w:914,h:646},
-    layers:[{kind:"mask",x:609,y:335,w:292,h:331},{kind:"pin",x:883,y:145}]
+    layers:[{kind:"mask",x:609,y:339,w:292,h:48},{kind:"pin",x:883,y:145}]
   };
   dirty = false;
   byId("filename").value="team-access.png";
@@ -731,9 +1016,18 @@ function editable(target) {
 }
 
 document.addEventListener("keydown",event => {
-  if (editable(event.target) || event.altKey || loading) return;
+  if (event.defaultPrevented || event.isComposing || event.altKey || loading || document.querySelector("dialog[open]")) return;
+  if ((event.metaKey || event.ctrlKey) && !event.shiftKey && event.code==="KeyC" && !event.target?.isContentEditable &&
+      (!editable(event.target) || event.target===byId("checked")) &&
+      !window.getSelection()?.toString() && canExport()) {
+    event.preventDefault();
+    if(!event.repeat)byId("copy").click();
+    return;
+  }
+  if(editable(event.target))return;
   if (event.key === "Escape") {
     if (drag) {drag=null;draw();}
+    else if (tool==="ignore") {tool="mask";update();}
     else if (preview || comparing) {resetReview();update();}
     return;
   }
@@ -743,6 +1037,7 @@ document.addEventListener("keydown",event => {
 });
 
 window.addEventListener("beforeunload",event => {
+  if(batch?.ready.size && !batch.saved){event.preventDefault();event.returnValue="";return;}
   if (!dirty && !batch?.edits.size) return;
   if (!dirty && !Array.from(batch.edits).some(([i,item]) => i !== batch.selected && item.dirty)) return;
   event.preventDefault();
@@ -756,7 +1051,7 @@ function openFile(file) {
 }
 
 document.addEventListener("paste",event => {
-  if (editable(event.target)) return;
+  if (editable(event.target) || document.querySelector("dialog[open]")) return;
   const file = event.clipboardData?.files[0];
   if (!file) return;
   event.preventDefault();
@@ -765,13 +1060,25 @@ document.addEventListener("paste",event => {
 document.addEventListener("dragover",event => event.preventDefault());
 document.addEventListener("drop",event => {
   event.preventDefault();
+  if(document.querySelector("dialog[open]"))return;
   const files = event.dataTransfer?.files;
+  if (files?.length>1 && !batch && !loading) {
+    if(allowDiscard())return beginSeries([...files]);
+    return;
+  }
   if (files?.length === 1 && !batch) openFile(files[0]);
   else status("Drop one file outside a set.", true);
 });
 
 function setLanguage(code) {
+  byId("analysis").textContent="";
   language = code;
+  if(!batch && current?.sampleVersion && previous?.sampleVersion){
+    current=sample(current.sampleVersion);
+    previous=sample(previous.sampleVersion);
+    if(differences)differences=changedTiles();
+  }
+  showCopyResult(byId("copyResult").dataset.state || "");
   document.documentElement.lang = code.replace("_","-");
   byId("language").value = code;
   for (const [node,original] of labels) node.textContent = translate(original);
@@ -799,4 +1106,7 @@ const system = navigator.language.startsWith("pt") ? "pt_BR" : navigator.languag
 const requested = new URLSearchParams(location.search).get("lang");
 setLanguage([requested, preferred, system].find(code => supported.includes(code)) || "en");
 
-start();
+setupFlow();
+start().then(()=>{
+  if(!location.hash && new URLSearchParams(location.search).get("example")==="set") byId("trySet").click();
+});

@@ -3,24 +3,35 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; img-src 'self' blob: data:; object-src 'none'; base-uri 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'none'; img-src 'self' blob: data:; object-src 'none'; base-uri 'none'">
   <meta name="robots" content="noindex">
   <title>BatchVeil</title>
   <link rel="icon" href="icons/48.png">
   <link rel="stylesheet" href="style.css">
   <script defer src="languages.js"></script>
+  <script defer src="vendor/zip.js"></script>
+  <link rel="stylesheet" href="inspect.css">
+  <script defer src="inspect.js"></script>
+  <link rel="stylesheet" href="groups.css">
+  <script defer src="groups.js"></script>
+  <script defer src="gallery.js"></script>
+  <script defer src="flow.js"></script>
   <script defer src="editor.js"></script>
+  <script defer src="clipping.js"></script>
 </head>
 <body>
   <header>
     <div class="brand"><img src="icons/48.png" width="32" height="32" alt="">BatchVeil</div>
     <div class="actions">
-      <button id="sample">Example</button>
-      <button id="open">Open image</button>
+      <button id="open">Open screenshots</button>
       <button id="replace">Replace image</button>
-      <button id="batch">Review a set</button>
+      <button id="batch">Apply layout to set</button>
       <input id="setFiles" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden>
-      <input id="imageFile" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+      <input multiple id="imageFile" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+      <div class="demos"><strong>Examples</strong>
+        <button id="sample">One image</button>
+        <button id="trySet">Two images</button>
+      </div>
       <select aria-label="Language" id="language"><option value="en">English</option><option value="ru">Русский</option><option value="es">Español</option><option value="pt_BR">Português</option><option value="de">Deutsch</option></select>
     </div>
   </header>
@@ -52,37 +63,61 @@
           <button id="current" aria-pressed="true">Current</button>
           <button id="changes" aria-pressed="false">Highlight changes</button>
         </div>
+        <label id="noiseOption" hidden><input type="checkbox" id="reduceNoise">Reduce scaling noise · small changes may be hidden</label>
         <span class="note" id="compareNote"></span>
       </div>
-    </section>
+    <details id="inspect"><summary>Compare different sizes</summary>
+          <button id="align">Choose previous image</button>
+          <input type="file" id="baseline" accept="image/png,image/jpeg,image/webp" hidden>
+          <p class="note">Fits the reference to this image. Check alignment manually.</p>
+        </details></section>
     <aside>
+      <p class="note" id="guide">Drop up to 30 screenshots here or paste one with Ctrl / ⌘ + V.</p>
+      <div class="checks">
+      <button id="scan">Find and mask sensitive text</button>
+      <p class="note">Text recognition runs on this device and can miss details.</p>
+      <label id="contrast" hidden class="confirm"><input type="checkbox" id="dark">Transparent image · Check on dark background</label>
+      <div id="signals" role="status" hidden></div>
+      <p id="analysis" role="status"></p>
+      </div>
       <section id="queue" hidden>
         <h2 id="progress"></h2>
+        <label class="confirm"><input type="checkbox" id="autoScan">Scan next images too</label>
+        <button id="approve" class="primary">Approve and continue</button>
+        <button id="partial" hidden>Download reviewed images only?</button>
+        <button id="archive" class="primary">Download ZIP</button>
+        <button id="gallery" hidden>Check ZIP order</button>
+        <button id="correct" hidden>Back to editing</button>
+        <details><summary>File names</summary><label>Prefix<input id="prefix" maxlength="32" value="batchveil"></label><label class="confirm"><input type="checkbox" id="stable">Stable names for documentation</label><p class="note" id="stableHelp" hidden>Keep source filenames unchanged across releases. ZIP names use a fingerprint of each filename.</p><label><input id="original" type="checkbox">Include original names</label></details>
         <div id="queueItems"></div>
-        <p class="note">Each image keeps its edits until you leave the set.</p>
+        <p class="note">Save your work before leaving this set.</p>
+        <button id="exclude" hidden>Exclude failed images</button><p class="note" id="excluded"></p>
         <button id="endSet">Leave set</button>
       </section>
-      <h2>Export</h2>
+      <details id="single" open><summary>PNG export</summary>
       <label for="filename">PNG filename</label>
       <input id="filename" maxlength="96" value="team-access.png" spellcheck="false">
       <button id="preview">Preview final crop</button>
-      <label class="confirm"><input type="checkbox" id="checked">I checked this image and its masks.</label>
-      <div class="pair"><button class="primary" id="export">Download PNG</button><button id="copy">Copy PNG</button></div>
-      <p class="note">Only the final pixels are exported. Review private details by hand.</p>
+      <label class="confirm"><input type="checkbox" id="checked">I checked the image and all masks.</label>
+      <div class="pair"><button class="primary" id="export">Download PNG</button><button id="copy" aria-describedby="copyResult" aria-keyshortcuts="Control+C Meta+C" title="Ctrl / ⌘ + C">Copy PNG</button></div>
+      <p id="copyResult" role="status" aria-live="polite" aria-atomic="true"></p>
+      <p class="note">Check for visible personal details. The PNG contains only the final image.</p>
+      </details>
       <p id="status" role="status" aria-live="polite"></p>
       <hr>
       <h2>Layout</h2>
+      <details id="library"><summary>Saved templates</summary>
+      <label>Template name<input id="title" maxlength="42"></label>
+      <button id="remember">Save template</button>
+      <div id="catalog"></div></details>
       <div id="layers" aria-label="Annotations"></div>
-      <div class="pair"><button id="load">Load layout</button><button id="save">Save layout</button></div>
+      <div class="pair"><button id="load">Import JSON</button><button id="save">Export JSON</button></div>
       <input id="layoutFile" type="file" accept=".json" hidden>
-      <p class="note">Layouts contain the filename, size and positions. No images.</p>
+      <p class="note">The JSON file saves the filename, dimensions and positions without the image.</p>
       <details id="templates">
         <summary>Quick layouts</summary>
         <div id="slots"></div>
       </details>
-      <hr>
-      <p class="note"><strong>Paste an image</strong> · Ctrl / ⌘ + V</p>
-      <p class="note">Drop a file to start a new image. Replace image keeps your layout.</p>
     </aside>
   </main>
   <footer>Local processing · Closing this tab discards unsaved work.</footer>

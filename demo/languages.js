@@ -1,6 +1,13 @@
 "use strict";
 let language = "en";
 const phrases = {
+  "Examples": ["Примеры", "Ejemplos", "Exemplos", "Beispiele"],
+  "One image": ["Один снимок", "Una imagen", "Uma imagem", "Ein Bild"],
+  "Two images": ["Два снимка", "Dos imágenes", "Duas imagens", "Zwei Bilder"],
+  "Reduce scaling noise · small changes may be hidden":["Уменьшить шум масштабирования · мелкие изменения могут быть скрыты","Reducir ruido de escala · puede ocultar cambios pequeños","Reduzir ruído de escala · pode ocultar pequenas diferenças","Skalierungsrauschen reduzieren · kleine Änderungen können fehlen"],
+  "Transparent image · Check on dark background":["Есть прозрачность · Проверить на тёмном фоне","Hay transparencia · Ver con fondo oscuro","Há transparência · Ver em fundo escuro","Transparenz · Auf dunklem Hintergrund prüfen"],
+  "Download reviewed images only?":["Скачать только проверенные снимки?","¿Descargar solo imágenes revisadas?","Baixar apenas imagens revisadas?","Nur geprüfte Bilder herunterladen?"],
+  "Try two images":["Пример из двух снимков","Probar dos imágenes","Testar duas imagens","Zwei Bilder testen"],
   "Adjust": ["Настроить","Ajustar","Ajustar","Anpassen"],
   "Width": ["Ширина","Ancho","Largura","Breite"],
   "Height": ["Высота","Altura","Altura","Höhe"],
@@ -94,12 +101,7 @@ const phrases = {
     "Destacar alterações",
     "Änderungen zeigen"
   ],
-  "Each image keeps its edits until you leave the set.": [
-    "Правки каждого снимка хранятся до выхода из серии.",
-    "Cada imagen conserva sus cambios hasta que cierres el lote.",
-    "As edições ficam em cada imagem até você fechar o lote.",
-    "Beim Wechsel bleiben Änderungen bis zum Ende der Serie erhalten."
-  ],
+  "Save your work before leaving this set.": ["Скачайте результат до закрытия серии.", "Descarga el resultado antes de cerrar el lote.", "Baixe o resultado antes de fechar o lote.", "Bilder vor dem Schließen der Serie speichern."],
   "Leave set": [
     "Закрыть серию",
     "Cerrar lote",
@@ -124,12 +126,7 @@ const phrases = {
     "Conferir resultado",
     "Vorschau öffnen"
   ],
-  "I checked this image and its masks.": [
-    "Я проверил все области снимка и маски.",
-    "Revisé la imagen y las zonas ocultas.",
-    "Conferi a imagem e as áreas ocultas.",
-    "Ich habe Bild und Abdeckungen geprüft."
-  ],
+  "I checked the image and all masks.": ["Снимок и все маски проверены.", "He revisado la imagen y las máscaras.", "Conferi a imagem e as máscaras.", "Bild und Masken geprüft."],
   "Download PNG": [
     "Скачать PNG",
     "Descargar PNG",
@@ -142,36 +139,16 @@ const phrases = {
     "Copiar PNG",
     "PNG kopieren"
   ],
-  "Only the final pixels are exported. Review private details by hand.": [
-    "В PNG останется только видимый результат. Проверьте личные данные вручную.",
-    "Solo se exportan los píxeles finales. Revisa los datos privados a mano.",
-    "Só os pixels finais são exportados. Confira os dados pessoais.",
-    "Nur die fertigen Pixel werden exportiert. Prüfe sensible Angaben selbst."
-  ],
+  "Check for visible personal details. The PNG contains only the final image.": ["Проверьте, что личные данные скрыты. В PNG попадёт только итоговое изображение.", "Comprueba que no se vean datos privados. El PNG solo contiene la imagen final.", "Confira se os dados estão ocultos. O PNG contém apenas a imagem final.", "Prüfe, ob private Daten verdeckt sind. Die PNG-Datei enthält nur das fertige Bild."],
   "Layout": [
     "Разметка",
     "Plantilla",
     "Modelo",
     "Vorlage"
   ],
-  "Load layout": [
-    "Загрузить",
-    "Importar",
-    "Importar",
-    "Laden"
-  ],
-  "Save layout": [
-    "Сохранить",
-    "Guardar",
-    "Salvar",
-    "Speichern"
-  ],
-  "Layouts contain the filename, size and positions. No images.": [
-    "В разметке хранятся имя файла, размеры и координаты без самого снимка.",
-    "La plantilla guarda nombre, tamaño y posiciones sin la imagen.",
-    "O modelo guarda nome, tamanho e posições sem a imagem.",
-    "Die Vorlage enthält Dateinamen, Maße und Positionen ohne Bild."
-  ],
+  "Import JSON": ["Импорт JSON", "Importar JSON", "Importar JSON", "JSON laden"],
+  "Export JSON": ["Экспорт JSON", "Exportar JSON", "Exportar JSON", "JSON exportieren"],
+  "The JSON file saves the filename, dimensions and positions without the image.": ["В JSON сохранятся имя файла, размеры и координаты без самого снимка.", "El JSON guarda el nombre, las dimensiones y las posiciones sin la imagen.", "O JSON guarda o nome, o tamanho e as posições sem a imagem.", "Die JSON-Datei enthält Dateinamen, Maße und Positionen ohne Bild."],
   "Quick layouts": [
     "Быстрые шаблоны",
     "Plantillas rápidas",
@@ -220,11 +197,11 @@ const phrases = {
     "Anotações",
     "Markierungen"
   ],
-  "Drag to cover private details with a solid block.": [
-    "Выделите прямоугольником данные, которые нужно скрыть.",
-    "Arrastra para tapar datos privados con un bloque sólido.",
-    "Arraste para cobrir dados com um bloco opaco.",
-    "Ziehe ein Rechteck über sensible Angaben."
+  "Draw a mask. Drag its center to move or its edges to resize.": [
+    "Тяните маску за центр, чтобы сдвинуть, или за край, чтобы изменить размер.",
+    "Dibuja una máscara. Arrastra el centro para moverla o los bordes para cambiar su tamaño.",
+    "Desenhe uma máscara. Arraste o centro para mover ou as bordas para redimensionar.",
+    "Maske zeichnen. Zum Verschieben die Mitte ziehen, zum Skalieren den Rand."
   ],
   "Click to place the next numbered marker.": [
     "Нажмите на снимок, чтобы поставить номер.",
@@ -257,7 +234,7 @@ const phrases = {
     "PNG-Vorschau"
   ],
   "Compare the two releases with this layout.": [
-    "Сравните две версии с одной разметкой.",
+    "Маски скрывают одни и те же участки на обоих снимках.",
     "Compara las dos versiones con la misma plantilla.",
     "Compare as duas versões com o mesmo modelo.",
     "Vergleiche beide Versionen mit derselben Vorlage."
@@ -269,7 +246,7 @@ const phrases = {
     "Ersetze das Bild durch ein gleich großes zum Vergleichen."
   ],
   "{n} changed areas in the crop. Check mask positions manually.": [
-    "Изменённых областей в кадре — {n}. Проверьте положение масок.",
+    "Подсвечено областей — {n}. Проверьте края масок.",
     "Zonas cambiadas en el recorte — {n}. Revisa la posición de las máscaras.",
     "Áreas alteradas no recorte — {n}. Confira as posições das máscaras.",
     "Geänderte Bereiche im Ausschnitt — {n}. Prüfe die Abdeckungen."
@@ -400,11 +377,12 @@ const phrases = {
     "PNG copiado.",
     "PNG kopiert."
   ],
-  "Copy unavailable. Download the PNG instead.": [
-    "Копирование недоступно. Скачайте PNG.",
-    "No se pudo copiar. Descarga el PNG.",
-    "Não foi possível copiar. Baixe o PNG.",
-    "Kopieren nicht möglich. Speichere die PNG-Datei."
+  "Copying PNG…": ["Копируем PNG…","Copiando PNG…","Copiando PNG…","PNG wird kopiert…"],
+  "Copy failed. The original image may still be on the clipboard. Download the PNG instead.": [
+    "Не удалось скопировать. В буфере обмена мог остаться исходный снимок. Скачайте PNG.",
+    "No se pudo copiar. El portapapeles podría contener la imagen original. Descarga el PNG.",
+    "Falha ao copiar. A imagem original pode continuar na área de transferência. Baixe o PNG.",
+    "Kopieren fehlgeschlagen. Die Zwischenablage kann noch das Original enthalten. Lade die PNG-Datei herunter."
   ],
   "Check all masks on {name} before exporting.": [
     "Проверьте маски в {name} перед экспортом.",
@@ -509,7 +487,7 @@ const phrases = {
     "Außerhalb einer Serie eine Datei ablegen."
   ],
   "Example only. Compare Previous and Current, then preview the new image.": [
-    "Это пример. Сравните «Было» и «Стало», затем проверьте результат.",
+    "В примере скрыта почта. Нажмите «Было», чтобы увидеть прошлую версию.",
     "Ejemplo. Compara Anterior y Actual y revisa el resultado.",
     "Exemplo. Compare Anterior e Atual e confira o resultado.",
     "Beispiel. Vergleiche Vorher und Nachher und öffne die Vorschau."
@@ -539,3 +517,192 @@ function translate(key, values={}) {
   const text = phrases[key]?.[index] ?? key;
   return text.replace(/[{](\w+)[}]/g, (_, name) => values[name] ?? "");
 }
+
+Object.assign(phrases,{
+  "Find and mask sensitive text": [
+    "Найти и скрыть данные",
+    "Buscar y cubrir datos",
+    "Localizar e ocultar dados",
+    "Daten finden und verdecken"
+  ],
+  "Text recognition runs on this device and can miss details.": ["Поиск работает на устройстве. Возможны пропуски.", "La detección se ejecuta en tu dispositivo y puede omitir datos.", "O reconhecimento é local e pode deixar passar dados.", "Die lokale Texterkennung kann Angaben übersehen."],
+  "Approve and continue": [
+    "Проверено, дальше",
+    "Aprobar y seguir",
+    "Aprovar e seguir",
+    "Bestätigen und weiter"
+  ],
+  "Download ZIP": [
+    "Скачать ZIP",
+    "Descargar ZIP",
+    "Baixar ZIP",
+    "ZIP herunterladen"
+  ],
+  "File names": [
+    "Имена файлов",
+    "Nombres de archivo",
+    "Nomes de arquivo",
+    "Dateinamen"
+  ],
+  "Prefix": [
+    "Префикс",
+    "Prefijo",
+    "Prefixo",
+    "Präfix"
+  ],
+  "Include original names": [
+    "Добавить исходные имена",
+    "Incluir nombres originales",
+    "Incluir nomes originais",
+    "Originalnamen einschließen"
+  ],
+  "Saved templates": [
+    "Мои шаблоны",
+    "Mis plantillas",
+    "Meus modelos",
+    "Meine Vorlagen"
+  ],
+  "Template name": [
+    "Название шаблона",
+    "Nombre de plantilla",
+    "Nome do modelo",
+    "Vorlagenname"
+  ],
+  "Save template": [
+    "Сохранить шаблон",
+    "Guardar plantilla",
+    "Salvar modelo",
+    "Vorlage speichern"
+  ],
+  "Compare different sizes": [
+    "Сравнить разные размеры",
+    "Comparar tamaños distintos",
+    "Comparar tamanhos diferentes",
+    "Andere Größen vergleichen"
+  ],
+  "Choose previous image": [
+    "Выбрать старый снимок",
+    "Elegir imagen anterior",
+    "Escolher imagem anterior",
+    "Vorheriges Bild wählen"
+  ],
+  "Fits the reference to this image. Check alignment manually.": [
+    "Старый снимок растянется до размера нового. Проверьте совпадение.",
+    "Se ajusta la referencia al tamaño actual. Comprueba la alineación.",
+    "A referência será redimensionada. Confira o alinhamento.",
+    "Die Referenz wird skaliert. Ausrichtung prüfen."
+  ],
+  "Reviewed {n} of {total}": [
+    "Проверено {n} из {total}",
+    "Revisadas {n} de {total}",
+    "Revisadas {n} de {total}",
+    "Geprüft {n} von {total}"
+  ],
+  "Review for ZIP": [
+    "Проверить для ZIP",
+    "Revisar para ZIP",
+    "Revisar para ZIP",
+    "Für ZIP prüfen"
+  ],
+  "Check mask edges · {ids}": [
+    "Возможен сдвиг у масок № {ids}",
+    "Revisa bordes de máscaras · {ids}",
+    "Confira bordas das máscaras · {ids}",
+    "Maskenränder prüfen · {ids}"
+  ],
+  "ZIP too large. Use smaller sets.": [
+    "ZIP больше 150 МБ. Разделите серию.",
+    "ZIP demasiado grande. Divide la serie.",
+    "ZIP muito grande. Divida o lote.",
+    "ZIP zu groß. Serie aufteilen."
+  ],
+  "Scanning locally…": [
+    "Распознаём на устройстве…",
+    "Analizando localmente…",
+    "Analisando localmente…",
+    "Lokale Suche läuft…"
+  ],
+  "Added {n} masks. Check for misses.": [
+    "Добавлено масок — {n}. Проверьте, всё ли скрыто.",
+    "Máscaras nuevas · {n}. Revisa la imagen.",
+    "Novas máscaras · {n}. Confira a imagem.",
+    "Neue Masken · {n}. Bild prüfen."
+  ],
+  "Possible clipped text at {points}": [
+    "Проверьте обрезку текста в точках {points}",
+    "Posible texto cortado en {points}",
+    "Possível texto cortado em {points}",
+    "Text eventuell abgeschnitten bei {points}"
+  ],
+  "Scan failed. Check manually.": [
+    "Поиск не удался. Проверьте вручную.",
+    "Falló el análisis. Revisa manualmente.",
+    "Falha na análise. Confira manualmente.",
+    "Suche fehlgeschlagen. Manuell prüfen."
+  ],
+  "Discard reviewed images?": [
+    "Закрыть без сохранения ZIP?",
+    "¿Cerrar sin guardar ZIP?",
+    "Fechar sem salvar ZIP?",
+    "Ohne ZIP schließen?"
+  ],
+  "Scan next images too": [
+    "Искать и на следующих снимках",
+    "Analizar las siguientes imágenes",
+    "Analisar as próximas imagens",
+    "Weitere Bilder auch prüfen"
+  ],
+  "Drop up to 30 screenshots here or paste one with Ctrl / ⌘ + V.": ["Перетащите до 30 снимков или вставьте один через Ctrl / ⌘ + V.", "Arrastra hasta 30 capturas o pega una con Ctrl / ⌘ + V.", "Arraste até 30 capturas ou cole uma com Ctrl / ⌘ + V.", "Bis zu 30 Bilder hier ablegen oder eins mit Strg / ⌘ + V einfügen."]
+});
+
+Object.assign(phrases,{
+  "Open screenshots": [
+    "Открыть снимки",
+    "Abrir capturas",
+    "Abrir capturas",
+    "Bilder öffnen"
+  ],
+  "Apply layout to set": [
+    "Применить разметку к серии",
+    "Aplicar diseño al lote",
+    "Aplicar modelo ao lote",
+    "Vorlage auf Serie anwenden"
+  ],
+  "PNG export": ["Экспорт PNG", "Exportar PNG", "Exportar PNG", "PNG-Export"],
+  "Image {i} of {total} · Reviewed {n}": [
+    "Снимок {i} из {total} · Проверено {n}",
+    "Imagen {i} de {total} · Revisadas {n}",
+    "Imagem {i} de {total} · Revisadas {n}",
+    "Bild {i} von {total} · Geprüft {n}"
+  ],
+  "Approve for ZIP": [
+    "Подтвердить для ZIP",
+    "Aprobar para ZIP",
+    "Aprovar para ZIP",
+    "Für ZIP bestätigen"
+  ],
+  "Download requested. Check your ZIP.": [
+    "Скачивание запрошено. Проверьте ZIP.",
+    "Descarga solicitada. Revisa el ZIP.",
+    "Download solicitado. Confira o ZIP.",
+    "Download angefordert. ZIP prüfen."
+  ],
+  "Exclude failed images": [
+    "Исключить файлы с ошибкой",
+    "Excluir imágenes con errores",
+    "Excluir imagens com erros",
+    "Fehlerhafte Bilder ausschließen"
+  ],
+  "Exclude {n} failed files from ZIP?": [
+    "Исключить из ZIP файлы с ошибкой ({n})?",
+    "¿Excluir {n} archivos con errores del ZIP?",
+    "Excluir {n} arquivos com erros do ZIP?",
+    "{n} fehlerhafte Dateien ausschließen?"
+  ],
+  "Excluded · {n}": [
+    "Исключено · {n}",
+    "Excluidas · {n}",
+    "Excluídas · {n}",
+    "Ausgeschlossen · {n}"
+  ]
+});
