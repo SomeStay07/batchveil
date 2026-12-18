@@ -1,15 +1,15 @@
 "use strict";
 Object.assign(phrases,{
   "Check ZIP order":["Проверить порядок в ZIP","Revisar el orden del ZIP","Conferir ordem no ZIP","ZIP-Reihenfolge prüfen"],
-  "Move earlier":["Переместить раньше","Mover antes","Mover para antes","Nach vorne"],
-  "Move later":["Переместить позже","Mover después","Mover para depois","Nach hinten"],
+  "Move earlier":["На шаг назад","Mover antes","Mover para antes","Nach vorne"],
+  "Move later":["На шаг вперёд","Mover después","Mover para depois","Nach hinten"],
   "Order in ZIP":["Порядок в ZIP","Orden en el ZIP","Ordem no ZIP","Reihenfolge im ZIP"],
   "Apply order":["Сохранить порядок","Aplicar orden","Aplicar ordem","Reihenfolge übernehmen"],
-  "Only reviewed PNGs. The editing queue stays in its original order.":[
-    "Только проверенные PNG. В редакторе снимки останутся в исходном порядке.",
-    "Solo PNG revisados. La cola de edición conserva el orden original.",
-    "Apenas PNGs revisados. A fila de edição mantém a ordem original.",
-    "Nur geprüfte PNGs. Die Reihenfolge im Editor bleibt unverändert."]
+  "Reorder the PNGs in the ZIP. This won’t change the order in the editor.":[
+    "Меняйте порядок стрелками. В редакторе снимки останутся на своих местах.",
+    "Usa las flechas para ordenar los PNG del ZIP. El orden en el editor no cambia.",
+    "Use as setas para ordenar os PNGs no ZIP. A ordem no editor continua a mesma.",
+    "Mit den Pfeilen änderst du nur die Reihenfolge im ZIP."]
 });
 
 function zipEntries(set){
@@ -31,7 +31,7 @@ async function showGallery(){
   dialog.id="zipGallery";
   dialog.setAttribute("aria-labelledby","zipTitle");
   el(dialog,"h2","Order in ZIP").id="zipTitle";
-  el(dialog,"p","Only reviewed PNGs. The editing queue stays in its original order.").className="note";
+  el(dialog,"p","Reorder the PNGs in the ZIP. This won’t change the order in the editor.").className="note";
   const list=el(dialog,"div");
   list.id="zipGrid";
   const bar=el(dialog,"div");

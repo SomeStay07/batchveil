@@ -26,7 +26,7 @@ let batch = null;
 
 // Volatile QA-only geometry. It never becomes a layout layer, a mask or a saved template.
 const ignoredRegions = [];
-const ignoreMessage="Only the comparison skips these areas. Their contents remain visible in exports.";
+const ignoreMessage="Ignored areas remain visible in exports. Use a mask to hide private details.";
 Object.assign(phrases,{
   "Ignore area":["Игнорировать область","Ignorar zona","Ignorar área","Bereich ignorieren"],
   "Remove last":["Убрать последнюю","Quitar última","Remover última","Letzten entfernen"],
@@ -38,10 +38,10 @@ Object.assign(phrases,{
     "Veränderlichen Bereich aufziehen. Die Daten bleiben sichtbar."
   ],
   [ignoreMessage]:[
-    "Эти области исключены только из сравнения. В экспорте данные останутся видны.",
-    "Estas zonas solo se excluyen de la comparación. Los datos se verán en la exportación.",
-    "Estas áreas são ignoradas apenas na comparação. Os dados continuam visíveis na exportação.",
-    "Diese Bereiche werden nur beim Vergleich ignoriert. Im Export bleiben die Daten sichtbar."
+    "В готовом PNG эти данные останутся видны. Чтобы скрыть их, наложите маску.",
+    "Estas zonas seguirán visibles en el PNG. Usa una máscara para ocultarlas.",
+    "Essas áreas continuam visíveis no PNG. Cubra os dados com uma máscara.",
+    "Diese Bereiche bleiben im PNG sichtbar. Mit einer Maske kannst du sie verdecken."
   ],
   "Limit of 100 ignored areas reached.":[
     "Можно исключить до 100 областей.","Máximo de 100 zonas ignoradas.",
@@ -837,7 +837,7 @@ function sample(version) {
   const c=page.getContext("2d");
   const values={
     en:["Projects","People","Settings","Team access","Invite","Add member","People with access to the project","Pending invitation","Email","Role","Editor","Viewer","Owner","Members","Active","Design","Engineering","Marketing"],
-    ru:["Проекты","Команда","Настройки","Доступ к проекту","Пригласить","Добавить","Кто может работать с проектом","Ждёт ответа","Почта","Роль","Редактор","Читатель","Владелец","Участники","В команде","Дизайн","Разработка","Маркетинг"],
+    ru:["Проекты","Команда","Настройки","Доступ к проекту","Пригласить","Добавить","Кто может работать с проектом","Приглашение отправлено","Почта","Роль","Редактор","Читатель","Владелец","Участники","В команде","Дизайн","Разработка","Маркетинг"],
     es:["Proyectos","Equipo","Ajustes","Acceso al proyecto","Invitar","Añadir","Personas con acceso al proyecto","Invitación pendiente","Correo","Rol","Editor","Lector","Propietario","Miembros","Activo","Diseño","Desarrollo","Marketing"],
     pt_BR:["Projetos","Equipe","Ajustes","Acesso ao projeto","Convidar","Adicionar","Pessoas com acesso ao projeto","Convite pendente","E-mail","Função","Editor","Leitor","Proprietário","Membros","Ativo","Design","Desenvolvimento","Marketing"],
     de:["Projekte","Team","Einstellungen","Projektzugriff","Einladen","Hinzufügen","Personen mit Zugriff auf das Projekt","Einladung offen","E-Mail","Rolle","Bearbeitung","Leserechte","Inhaber","Mitglieder","Aktiv","Design","Entwicklung","Marketing"]

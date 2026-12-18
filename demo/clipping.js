@@ -3,19 +3,19 @@
 Object.assign(phrases, {
   "Check button labels": ["Проверить текст кнопок","Revisar texto de botones","Verificar textos dos botões","Schaltflächentexte prüfen"],
   "Possible clipping · button centers (x, y) in original pixels": [
-    "Возможно, текст обрезан. Центры кнопок (x, y) в пикселях исходного снимка",
+    "Проверьте подписи кнопок. Координаты их центров в пикселях",
     "Posible recorte. Centros de botones (x, y) en píxeles originales",
     "Possível corte. Centros dos botões (x, y) em pixels da imagem original",
     "Text eventuell abgeschnitten. Schaltflächenmitten (x, y) in Originalpixeln"
   ],
   "No obvious clipping found. Check labels manually.": [
-    "Явных признаков обрезки нет. Проверьте надписи вручную.",
+    "Похоже, текст помещается. Проверьте надписи на снимке.",
     "Sin recortes evidentes. Comprueba los textos manualmente.",
     "Nenhum corte evidente. Confira os textos manualmente.",
     "Keine offensichtlichen Kürzungen. Texte manuell prüfen."
   ],
   "Check unavailable. Review labels manually.": [
-    "Проверка недоступна. Просмотрите надписи вручную.",
+    "Не удалось проверить кнопки. Посмотрите, помещается ли текст.",
     "Revisión no disponible. Comprueba los textos manualmente.",
     "Verificação indisponível. Confira os textos manualmente.",
     "Prüfung nicht verfügbar. Texte manuell prüfen."

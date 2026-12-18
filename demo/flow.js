@@ -172,11 +172,11 @@ async function selectImage(next,showPreview){
 Object.assign(phrases,{
   "ZIP settings changed. Download again.":["Настройки ZIP изменились. Скачайте архив заново.","Cambió el ZIP. Vuelve a descargarlo.","O ZIP mudou. Baixe de novo.","ZIP geändert. Erneut herunterladen."],
   "Stable names for documentation":["Постоянные имена для документации","Nombres estables para documentación","Nomes fixos para documentação","Stabile Namen für die Dokumentation"],
-  "Keep source filenames unchanged across releases. ZIP names use a fingerprint of each filename.":[
-    "Сохраняйте имена исходников между релизами. Имя в ZIP вычисляется из имени файла. Используйте нейтральные названия.",
-    "Mantén el nombre de origen en cada versión. El ZIP usa una huella de ese nombre.",
-    "Mantenha os nomes originais entre versões. O ZIP usa uma impressão digital de cada nome.",
-    "Quelldateinamen beibehalten. Das ZIP enthält einen Fingerabdruck des jeweiligen Namens."],
+  "Keep the original filenames to reuse links, even if you reorder the images.":[
+    "Не переименовывайте исходные файлы. Тогда ссылки на снимки останутся прежними, даже если вы поменяете их порядок.",
+    "Conserva los nombres de los archivos originales para que los enlaces sigan funcionando al cambiar el orden.",
+    "Mantenha os nomes dos arquivos de origem para preservar os links ao mudar a ordem.",
+    "Behalte die ursprünglichen Dateinamen bei. Dann funktionieren die Links auch nach dem Umsortieren."],
   "Use different source filenames for stable links.":["Для постоянных ссылок нужны разные имена исходников.","Usa nombres de origen distintos.","Use nomes de origem diferentes.","Unterschiedliche Quelldateinamen verwenden."]
 });
 async function stableName(file){

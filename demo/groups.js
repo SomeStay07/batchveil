@@ -2,7 +2,7 @@
 
 Object.assign(phrases, {
   "Next size · {size} · {n}":["Следующий размер · {size} · {n}","Siguiente tamaño · {size} · {n}","Próximo tamanho · {size} · {n}","Nächste Größe · {size} · {n}"],
-  "After ZIP download, open the next size with a fresh layout.":["После скачивания ZIP можно открыть следующий размер с чистой разметкой.","Tras descargar el ZIP, abre el tamaño siguiente sin marcas.","Após baixar o ZIP, abra o próximo tamanho sem marcas.","Nach dem ZIP-Download die nächste Größe ohne Markierungen öffnen."],
+  "After ZIP download, open the next size with a fresh layout.":["Скачайте ZIP, чтобы перейти к следующему размеру. Маски придётся поставить заново.","Tras descargar el ZIP, abre el tamaño siguiente sin marcas.","Após baixar o ZIP, abra o próximo tamanho sem marcas.","Nach dem ZIP-Download die nächste Größe ohne Markierungen öffnen."],
   "Checking image sizes…":["Проверяем размеры снимков…","Comprobando tamaños…","Verificando tamanhos…","Bildgrößen werden geprüft…"],
   "Choose one image size": [
     "Выберите размер снимков", "Elige un tamaño de imagen",
@@ -13,7 +13,7 @@ Object.assign(phrases, {
     "Nenhuma imagem corresponde", "Keine passenden Bilder"
   ],
   "Choose the first size. Each group has its own layout and ZIP.": [
-    "Выберите первый размер. У каждой группы будут своя разметка и свой ZIP.",
+    "Выберите, с каких снимков начать. Для каждого размера вы получите отдельный ZIP.",
     "Elige el primer tamaño. Cada grupo tiene su propia plantilla y ZIP.",
     "Escolha o primeiro tamanho. Cada grupo tem seu próprio modelo e ZIP.",
     "Erste Größe wählen. Jede Gruppe erhält eine eigene Vorlage und ZIP-Datei."
