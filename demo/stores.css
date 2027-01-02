@@ -1,0 +1,11 @@
+.demo-stores{margin-top:16px;padding:12px 13px;border:1px solid var(--line);border-radius:10px;background:#f4f8f6;font-size:13px;line-height:1.45;color:#27453e;transition:border-color .2s,background-color .2s}
+.demo-stores.ready{border-color:#509168;background:#eaf6ee}
+.demo-stores p{margin:0 0 8px}
+.demo-stores .demo-links,.demo-footer-nav{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.demo-stores a{display:inline-block;padding:6px 10px;border-radius:7px;font-size:13px;font-weight:550;text-decoration:none;border:1px solid #94bdae;background:#fff;color:#0d5549}
+.demo-stores a.primary{background:var(--green);border-color:var(--green);color:#fff}
+.demo-stores a:hover{background:#e2f2eb}
+.demo-stores a.primary:hover{background:#1b715f}
+.demo-footer-nav{width:96%;max-width:1800px;margin:-14px auto 24px;font-size:13px;color:var(--muted)}
+.demo-footer-nav a{color:var(--green);font-weight:550;text-decoration:underline;text-underline-offset:2px}
+@media(max-width:540px){.demo-footer-nav{width:93%}}
